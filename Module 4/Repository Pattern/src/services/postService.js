@@ -1,43 +1,52 @@
-const postStore = require('../data/postStore');
+const postRepository = require('../repositories/postRepository');
 
 function listPosts() {
-  return postStore.posts;
+  return postRepository.findAll();
 }
 
 function getPost(id) {
-  return postStore.posts.find((post) => post.id === Number(id)) || null;
+  return postRepository.findById(Number(id));
 }
 
 function createPost(fields) {
+  // Business validation stays in the service.
   if (!fields || !fields.title) {
     const error = new Error('Title is required');
     error.statusCode = 422;
     throw error;
   }
 
-  const post = {
-    id: postStore.nextId(),
+  // Repository handles storage and ID generation.
+  return postRepository.create({
     title: fields.title,
     body: fields.body || '',
     authorId: fields.authorId,
-  };
-  postStore.posts.push(post);
-  return post;
+  });
 }
 
 function updatePost(id, patch) {
-  const post = getPost(id);
-  if (!post) return null;
-  if (patch.title !== undefined) post.title = patch.title;
-  if (patch.body !== undefined) post.body = patch.body;
-  return post;
+  // Only title and body can be updated.
+  const allowedPatch = {};
+
+  if (patch.title !== undefined) {
+    allowedPatch.title = patch.title;
+  }
+
+  if (patch.body !== undefined) {
+    allowedPatch.body = patch.body;
+  }
+
+  return postRepository.update(Number(id), allowedPatch);
 }
 
 function removePost(id) {
-  const index = postStore.posts.findIndex((post) => post.id === Number(id));
-  if (index === -1) return false;
-  postStore.posts.splice(index, 1);
-  return true;
+  return postRepository.remove(Number(id));
 }
 
-module.exports = { listPosts, getPost, createPost, updatePost, removePost };
+module.exports = {
+  listPosts,
+  getPost,
+  createPost,
+  updatePost,
+  removePost,
+};
